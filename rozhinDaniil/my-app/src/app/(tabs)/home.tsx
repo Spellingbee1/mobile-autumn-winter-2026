@@ -1,3 +1,4 @@
+import { useSession } from '../../session';
 import { router } from 'expo-router';
 import React from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
@@ -5,6 +6,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
 
 const WelcomeScreen = () => {
+  const { name } = useSession();
   const handleStart = () => {
     router.navigate('/profile');
   };
@@ -12,7 +14,7 @@ const WelcomeScreen = () => {
   return (
     <View style={styles.container}>
       <View style={styles.content}>
-        <Text style={styles.title}>my-app</Text>
+        <Text style={styles.title}>{name.trim() ? 'Привет, ' + name.trim() + '!' : 'my-app'}</Text>
         <Text style={styles.subtitle}>
           Учебный проект по мобильной разработке на React Native и Expo.
         </Text>
@@ -20,14 +22,14 @@ const WelcomeScreen = () => {
 
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Начать работу с приложением"
+          accessibilityLabel={name.trim() ? 'Изменить имя' : 'Начать'}
           onPress={handleStart}
           style={({ pressed }) => [
             styles.button,
             pressed && styles.buttonPressed,
           ]}
         >
-          <Text style={styles.buttonText}>Начать</Text>
+          <Text style={styles.buttonText}>{name.trim() ? 'Изменить имя' : 'Начать'}</Text>
           <Ionicons name="arrow-forward" size={18} color={colors.white} />
         </Pressable>
       </View>
@@ -49,8 +51,8 @@ const styles = StyleSheet.create({
   },
   title: {
     fontWeight: '800',
-    fontSize: 46,
-    lineHeight: 54,
+    fontSize: 34,
+    lineHeight: 42,
     letterSpacing: -1,
     color: colors.text,
   },

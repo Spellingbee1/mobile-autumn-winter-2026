@@ -3,7 +3,7 @@ import React, { useCallback, useLayoutEffect, useState } from 'react';
 import {
   View,
   Text,
-  FlatList,
+  FlatList, TextInput,
   ActivityIndicator,
   Pressable,
   StyleSheet,
@@ -15,6 +15,9 @@ export default function PostsScreen() {
   const [posts, setPosts] = useState<Post[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const term = query.trim().toLowerCase();
+  const results = posts.filter(item => [item.title, item.content].some(text => text.toLowerCase().includes(term)));
   const navigation = useNavigation();
 
   async function load(showSpinner = false) {
@@ -80,17 +83,24 @@ export default function PostsScreen() {
 
   return (
     <FlatList
-      data={posts}
+      data={results}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={
+        <TextInput value={query} onChangeText={setQuery}
+          accessibilityLabel="Поиск по постам" placeholder="Поиск по заголовку и тексту"
+          placeholderTextColor={colors.textSoft} style={styles.search}
+          clearButtonMode="while-editing" returnKeyType="search" />
+      }
       keyExtractor={item => String(item.id)}
       contentContainerStyle={[
         styles.list,
-        posts.length === 0 && styles.listEmpty,
+        results.length === 0 && styles.listEmpty,
       ]}
       ListEmptyComponent={
         <View style={styles.emptyWrap}>
-          <Text style={styles.emptyTitle}>Постов пока нет</Text>
+          <Text style={styles.emptyTitle}>{term ? 'Ничего не найдено' : 'Постов пока нет'}</Text>
           <Text style={styles.emptyHint}>
-            Нажми «Новый» в правом верхнем углу, чтобы создать первый.
+            {term ? 'Попробуйте другой запрос.' : 'Нажмите «Новый», чтобы создать первый пост.'}
           </Text>
         </View>
       }
@@ -120,6 +130,8 @@ export default function PostsScreen() {
 }
 
 const styles = StyleSheet.create({
+  search: { backgroundColor: colors.surface, minHeight: 48, paddingHorizontal: spacing.lg,
+    color: colors.text, borderWidth: 1, borderColor: colors.border, borderRadius: radius.md, fontSize: 15 },
   headerButton: {
     paddingHorizontal: spacing.xs,
     paddingVertical: spacing.xs,
@@ -150,10 +162,7 @@ const styles = StyleSheet.create({
     gap: spacing.md,
     paddingBottom: spacing.xxl,
   },
-  listEmpty: {
-    flexGrow: 1,
-    justifyContent: 'center',
-  },
+  listEmpty: { flexGrow: 1 },
   card: {
     padding: spacing.lg,
     borderRadius: radius.md,

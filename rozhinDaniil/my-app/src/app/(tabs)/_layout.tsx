@@ -13,7 +13,7 @@ const tabs = [
 
 export default function TabLayout() {
   return (
-    <Tabs screenOptions={{ tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.textMuted,
+    <Tabs initialRouteName="home" screenOptions={{ tabBarHideOnKeyboard: true, tabBarActiveTintColor: colors.primary, tabBarInactiveTintColor: colors.textMuted,
       headerTintColor: colors.text, headerShadowVisible: false, tabBarLabelStyle: {fontSize: 10} }}>
       {tabs.map(([name,title,icon]) => (
         <Tabs.Screen key={name} name={name} options={{

@@ -1,3 +1,4 @@
+import { useSession } from '../session';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -18,6 +19,7 @@ import { colors, fonts, radius, shadows, spacing } from '../theme';
 type FocusedField = 'username' | 'password' | null;
 
 type Errors = {
+  submit?: string;
   username?: string;
   password?: string;
 };
@@ -31,28 +33,36 @@ export default function LoginScreen() {
   const [focused, setFocused] = useState<FocusedField>(null);
   const [errors, setErrors] = useState<Errors>({});
 
-  function goToMain() {
-    Keyboard.dismiss();
-    router.replace('/home');
-  }
+  const { enter } = useSession();
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
+    if (busy) return;
     const nextErrors: Errors = {};
 
-    if (!username.trim()) {
-      nextErrors.username = 'Введите логин';
-    }
+    
     if (!password) {
       nextErrors.password = 'Введите пароль';
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username.trim())) {
+      nextErrors.username = 'Введите корректную почту';
+    }
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
       return;
     }
 
-    goToMain();
+    Keyboard.dismiss();
+    setBusy(true);
+    try {
+      await enter('login', username, password);
+    } catch (e) {
+      setErrors({ submit: e instanceof Error ? e.message : 'Повторите попытку' });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function handleUsernameChange(value: string) {
@@ -78,11 +88,11 @@ export default function LoginScreen() {
           <View style={styles.content}>
             <Text style={styles.brand}>my-app</Text>
             <Text style={styles.title}>Вход</Text>
-            <Text style={styles.subtitle}>Учебный вход · используйте вымышленные данные</Text>
+            <Text style={styles.subtitle}>Учебный сервер · HTTP без шифрования. Используйте отдельный учебный пароль.</Text>
 
             <View style={styles.card}>
-              <Text style={styles.label}>Логин</Text>
-              <TextInput
+              <Text style={styles.label}>{'Электронная почта'}</Text>
+              <TextInput editable={!busy}
                 style={[
                   styles.input,
                   focused === 'username' && styles.inputFocused,
@@ -91,13 +101,14 @@ export default function LoginScreen() {
                 onChangeText={handleUsernameChange}
                 onFocus={() => setFocused('username')}
                 onBlur={() => setFocused(null)}
-                placeholder="Введите логин"
+                placeholder={'name@example.com'}
+                keyboardType={'email-address'}
                 placeholderTextColor={colors.textSoft}
                 selectionColor={colors.primary}
                 autoCapitalize="none"
                 autoCorrect={false}
-                textContentType="username"
-                autoComplete="username"
+                textContentType="emailAddress"
+                autoComplete="email"
                 returnKeyType="next"
               />
               {errors.username && (
@@ -111,7 +122,7 @@ export default function LoginScreen() {
                   focused === 'password' && styles.inputFocused,
                 ]}
               >
-                <TextInput
+                <TextInput editable={!busy}
                   style={styles.passwordInput}
                   value={password}
                   onChangeText={handlePasswordChange}
@@ -148,7 +159,9 @@ export default function LoginScreen() {
                 <Text style={styles.error}>{errors.password}</Text>
               )}
 
+              {errors.submit && <Text accessibilityRole="alert" style={styles.error}>{errors.submit}</Text>}
               <Pressable
+                disabled={busy}
                 accessibilityRole="button"
                 accessibilityLabel="Войти"
                 onPress={handleSubmit}
@@ -157,26 +170,20 @@ export default function LoginScreen() {
                   pressed && styles.buttonPressed,
                 ]}
               >
-                <Text style={styles.buttonText}>Войти</Text>
+                <Text style={styles.buttonText}>{busy ? 'Подождите…' : 'Войти'}</Text>
               </Pressable>
             </View>
 
             <Pressable
               accessibilityRole="button"
               onPress={() => router.push('/register')}
+              disabled={busy}
               style={styles.footerLink}
             >
               <Text style={styles.footerText}>Нет аккаунта? </Text>
               <Text style={styles.footerTextStrong}>Зарегистрироваться</Text>
             </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={goToMain}
-              style={styles.skipButton}
-            >
-              <Text style={styles.skipText}>Продолжить без входа</Text>
-            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

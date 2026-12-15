@@ -1,10 +1,12 @@
+import { useSession } from '../../session';
 import React from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Pressable, ScrollView } from 'react-native';
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
 
 export default function AboutScreen() {
+  const { session, logout } = useSession();
   return (
-    <View style={styles.container}>
+    <ScrollView contentContainerStyle={styles.container}>
       <View style={styles.card}>
         <Text style={styles.title}>О приложении</Text>
         <Text style={styles.description}>
@@ -16,14 +18,21 @@ export default function AboutScreen() {
         <Text style={styles.label}>Выполнил</Text>
         <Text style={styles.author}>Рожин Даниил</Text>
         <Text style={styles.group}>Б-ФИИТ-23</Text>
+        <View style={styles.divider} />
+        <Text style={styles.label}>Аккаунт</Text>
+        <Text style={styles.login}>{session?.login}</Text>
+        <Pressable onPress={logout} accessibilityRole="button"
+          style={({ pressed }) => [styles.logout, pressed && { opacity: 0.65 }]}>
+          <Text style={styles.logoutText}>Выйти</Text>
+        </Pressable>
       </View>
-    </View>
+    </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
-    flex: 1,
+    flexGrow: 1,
     justifyContent: 'center',
     padding: spacing.xl,
     backgroundColor: colors.background,
@@ -40,6 +49,9 @@ const styles = StyleSheet.create({
     borderColor: colors.border,
     ...shadows.card,
   },
+  login: { marginVertical: spacing.md, fontWeight: '600', color: colors.text, textAlign: 'center' },
+  logout: { paddingVertical: 13, paddingHorizontal: 36, borderRadius: radius.md, backgroundColor: colors.primarySoft },
+  logoutText: { color: colors.primary, fontWeight: '700' },
   title: {
     fontWeight: '700',
     fontSize: 22,

@@ -1,3 +1,4 @@
+import { useSession } from '../session';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import {
@@ -19,6 +20,7 @@ type FocusedField = 'name' | 'username' | 'password' | 'confirm' | null;
 
 type Errors = {
   name?: string;
+  submit?: string;
   username?: string;
   password?: string;
   confirm?: string;
@@ -36,20 +38,15 @@ export default function RegisterScreen() {
   const [focused, setFocused] = useState<FocusedField>(null);
   const [errors, setErrors] = useState<Errors>({});
 
-  function goToMain() {
-    Keyboard.dismiss();
-    router.dismissAll();
-    router.replace('/home');
-  }
+  const { enter } = useSession();
+  const [busy, setBusy] = useState(false);
 
-  function handleSubmit() {
+  async function handleSubmit() {
+    if (busy) return;
     const nextErrors: Errors = {};
 
     if (name.trim().length < 2) {
       nextErrors.name = 'Введите имя (минимум 2 символа)';
-    }
-    if (!/^[a-zA-Z0-9_]{3,20}$/.test(username.trim())) {
-      nextErrors.username = '3–20 символов: латиница, цифры и _';
     }
     if (password.length < 6) {
       nextErrors.password = 'Пароль должен быть не короче 6 символов';
@@ -58,13 +55,24 @@ export default function RegisterScreen() {
       nextErrors.confirm = 'Пароли не совпадают';
     }
 
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(username.trim())) {
+      nextErrors.username = 'Введите корректную почту';
+    }
     setErrors(nextErrors);
 
     if (Object.keys(nextErrors).length > 0) {
       return;
     }
 
-    goToMain();
+    Keyboard.dismiss();
+    setBusy(true);
+    try {
+      await enter('register', username, password, name);
+    } catch (e) {
+      setErrors({ submit: e instanceof Error ? e.message : 'Повторите попытку' });
+    } finally {
+      setBusy(false);
+    }
   }
 
   function clearErrors() {
@@ -84,11 +92,11 @@ export default function RegisterScreen() {
           <View style={styles.content}>
             <Text style={styles.brand}>my-app</Text>
             <Text style={styles.title}>Регистрация</Text>
-            <Text style={styles.subtitle}>Учебная форма · данные не сохраняются</Text>
+            <Text style={styles.subtitle}>Учебный сервер · HTTP без шифрования. Используйте отдельный учебный пароль.</Text>
 
             <View style={styles.card}>
               <Text style={styles.label}>Имя</Text>
-              <TextInput
+              <TextInput editable={!busy}
                 style={[
                   styles.input,
                   focused === 'name' && styles.inputFocused,
@@ -110,8 +118,8 @@ export default function RegisterScreen() {
               />
               {errors.name && <Text style={styles.error}>{errors.name}</Text>}
 
-              <Text style={[styles.label, styles.labelSpaced]}>Логин</Text>
-              <TextInput
+              <Text style={[styles.label, styles.labelSpaced]}>{'Электронная почта'}</Text>
+              <TextInput editable={!busy}
                 style={[
                   styles.input,
                   focused === 'username' && styles.inputFocused,
@@ -123,13 +131,14 @@ export default function RegisterScreen() {
                 }}
                 onFocus={() => setFocused('username')}
                 onBlur={() => setFocused(null)}
-                placeholder="Придумайте логин"
+                placeholder={'name@example.com'}
+                keyboardType={'email-address'}
                 placeholderTextColor={colors.textSoft}
                 selectionColor={colors.primary}
                 autoCapitalize="none"
                 autoCorrect={false}
-                textContentType="username"
-                autoComplete="username"
+                textContentType="emailAddress"
+                autoComplete="email"
                 returnKeyType="next"
               />
               {errors.username && (
@@ -143,7 +152,7 @@ export default function RegisterScreen() {
                   focused === 'password' && styles.inputFocused,
                 ]}
               >
-                <TextInput
+                <TextInput editable={!busy}
                   style={styles.passwordInput}
                   value={password}
                   onChangeText={value => {
@@ -191,7 +200,7 @@ export default function RegisterScreen() {
                   focused === 'confirm' && styles.inputFocused,
                 ]}
               >
-                <TextInput
+                <TextInput editable={!busy}
                   style={styles.passwordInput}
                   value={confirm}
                   onChangeText={value => {
@@ -231,7 +240,9 @@ export default function RegisterScreen() {
                 <Text style={styles.error}>{errors.confirm}</Text>
               )}
 
+              {errors.submit && <Text accessibilityRole="alert" style={styles.error}>{errors.submit}</Text>}
               <Pressable
+                disabled={busy}
                 accessibilityRole="button"
                 accessibilityLabel="Создать аккаунт"
                 onPress={handleSubmit}
@@ -240,26 +251,20 @@ export default function RegisterScreen() {
                   pressed && styles.buttonPressed,
                 ]}
               >
-                <Text style={styles.buttonText}>Создать аккаунт</Text>
+                <Text style={styles.buttonText}>{busy ? 'Подождите…' : 'Создать аккаунт'}</Text>
               </Pressable>
             </View>
 
             <Pressable
               accessibilityRole="button"
-              onPress={() => router.back()}
+              onPress={() => router.canGoBack() ? router.back() : router.replace('/')}
+              disabled={busy}
               style={styles.footerLink}
             >
               <Text style={styles.footerText}>Уже есть аккаунт? </Text>
               <Text style={styles.footerTextStrong}>Войти</Text>
             </Pressable>
 
-            <Pressable
-              accessibilityRole="button"
-              onPress={goToMain}
-              style={styles.skipButton}
-            >
-              <Text style={styles.skipText}>Продолжить без входа</Text>
-            </Pressable>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>

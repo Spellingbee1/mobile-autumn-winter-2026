@@ -1,21 +1,27 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { View, Text, StyleSheet, Pressable } from 'react-native';
 import { colors, radius, shadows, spacing } from '../../theme';
 
 export default function TimerScreen() {
-  const [seconds, setSeconds] = useState(0);
-
+  const [elapsed, setElapsed] = useState(0);
   const [running, setRunning] = useState(true);
+  const start = useRef(0);
+  const seconds = Math.floor(elapsed / 1000);
+  const clock = [Math.floor(seconds / 60), seconds % 60]
+    .map(value => String(value).padStart(2, '0')).join(':');
+
   useEffect(() => {
     if (!running) return;
-    const interval = setInterval(() => {
-      setSeconds(current => current + 1);
-    }, 1000);
-
-    return () => {
-      clearInterval(interval);
-    };
+    if (!start.current) start.current = Date.now();
+    const interval = setInterval(() => setElapsed(Date.now() - start.current), 250);
+    return () => clearInterval(interval);
   }, [running]);
+
+  function toggle() {
+    if (running) setElapsed(Date.now() - start.current);
+    else start.current = Date.now() - elapsed;
+    setRunning(!running);
+  }
 
   return (
     <View style={styles.container}>
@@ -23,16 +29,16 @@ export default function TimerScreen() {
         <Text style={styles.caption}>Прошло времени</Text>
 
         <View style={styles.timerRow}>
-          <Text style={styles.timer} allowFontScaling={false}>
-            {seconds}
+          <Text style={styles.timer} numberOfLines={1} adjustsFontSizeToFit>
+            {clock}
           </Text>
-          <Text style={styles.unit}>сек</Text>
+
         </View>
-        <View style={{flexDirection:'row', gap: 24}}>
-          <Pressable hitSlop={10} onPress={() => setRunning(v => !v)}>
-            <Text style={{color:colors.primary,fontWeight:'700'}}>{running ? 'Пауза' : 'Продолжить'}</Text>
+        <View style={{flexDirection:'row', gap: 8, flexWrap: 'wrap', justifyContent: 'center'}}>
+          <Pressable accessibilityRole="button" style={styles.action} onPress={toggle}>
+            <Text style={{color:colors.primary,fontWeight:'700'}}>{running ? 'Пауза' : elapsed ? 'Продолжить' : 'Старт'}</Text>
           </Pressable>
-          <Pressable hitSlop={10} onPress={() => {setRunning(false); setSeconds(0)}}>
+          <Pressable accessibilityRole="button" style={styles.action} onPress={() => { setRunning(false); setElapsed(0); }}>
             <Text style={{color:colors.textMuted}}>Сбросить</Text>
           </Pressable>
         </View>
@@ -68,6 +74,7 @@ const styles = StyleSheet.create({
     color: colors.textMuted,
   },
   timerRow: {
+    marginBottom: spacing.lg,
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: spacing.sm,
@@ -75,16 +82,14 @@ const styles = StyleSheet.create({
   },
   timer: {
     fontWeight: '800',
-    fontSize: 68,
+    fontSize: 56,
     lineHeight: 80,
     color: colors.primary,
     fontVariant: ['tabular-nums'],
     includeFontPadding: false,
   },
-  unit: {
-    marginBottom: spacing.md,
-    fontWeight: '600',
-    fontSize: 16,
-    color: colors.textMuted,
+  action: {
+    backgroundColor: colors.primarySoft, padding: spacing.md,
+    borderRadius: radius.md, minHeight: 44, justifyContent: 'center',
   },
 });

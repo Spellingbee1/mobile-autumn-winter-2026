@@ -1,3 +1,4 @@
+import { useSession } from '../../session';
 import React, { useState } from 'react';
 import {
   View,
@@ -10,7 +11,7 @@ import {
 import { colors, fonts, radius, shadows, spacing } from '../../theme';
 
 export default function NameScreen() {
-  const [name, setName] = useState('');
+  const { name, setName } = useSession();
   const [focused, setFocused] = useState(false);
 
   const trimmedName = name.trim();
@@ -26,6 +27,7 @@ export default function NameScreen() {
 
           <TextInput
             style={[styles.input, focused && styles.inputFocused]}
+            maxLength={48}
             value={name}
             onChangeText={setName}
             onFocus={() => setFocused(true)}
