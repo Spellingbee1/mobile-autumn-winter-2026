@@ -8,6 +8,7 @@ const tabs = [
   ['counter', 'Счётчик', 'add-circle'],
   ['timer', 'Таймер', 'timer'],
   ['posts', 'Посты', 'newspaper'],
+  ['chat', 'Chat', 'chatbubbles'],
   ['about', 'О проекте', 'information-circle'],
 ] as const;
 

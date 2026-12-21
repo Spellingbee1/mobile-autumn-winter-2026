@@ -1,3 +1,10 @@
+const fs = require('node:fs');
+const path = require('node:path');
+
+// Serve the WASM from the installed package in development and static web exports.
+const wasm = path.join(__dirname, 'public', 'wllama.wasm');
+fs.mkdirSync(path.dirname(wasm), { recursive: true });
+fs.copyFileSync(require.resolve('@wllama/wllama/esm/single-thread/wllama.wasm'), wasm);
 const { getDefaultConfig } = require('expo/metro-config');
 const config = getDefaultConfig(__dirname);
 const previous = config.server.enhanceMiddleware;
